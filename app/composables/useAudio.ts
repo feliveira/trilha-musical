@@ -8,8 +8,34 @@ import type { SoundDemo } from '#shared/types'
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 
+// ---------- iPhone / iPad ----------
+// No iOS (Safari e Chrome usam o mesmo motor WebKit), o Web Audio:
+// 1. fica MUDO quando a chave lateral de silencioso está ligada, porque a página
+//    entra na categoria de áudio "ambiente" (como sons de teclado);
+// 2. só é liberado dentro de certos eventos de toque (touchend/click);
+// 3. pode ficar "interrupted" depois de ligações ou ao voltar do segundo plano.
+// Solução em camadas:
+// - pedir a sessão "playback" (iOS 17+) ANTES de criar o AudioContext;
+// - manter um <audio> silencioso tocando em loop enquanto a página está aberta:
+//   com mídia HTML tocando, o iOS trata a página como player de música e o
+//   Web Audio passa a ignorar a chave de silencioso (iOS antigos e Chrome);
+// - retomar (ou recriar) o contexto a cada gesto.
+
+function isIOS() {
+  if (typeof navigator === 'undefined') return false
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
+
+function requestPlaybackSession() {
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } }
+    if (nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback'
+  } catch {}
+}
+
 function createContext() {
-  if (ctx) return ctx
+  if (ctx && ctx.state !== 'closed') return ctx
+  requestPlaybackSession()
   const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
   ctx = new AC()
   master = ctx.createGain()
@@ -18,67 +44,81 @@ function createContext() {
   return ctx
 }
 
+/** Descarta um contexto travado; o próximo som cria outro */
+function resetContext() {
+  const old = ctx
+  ctx = null
+  master = null
+  try {
+    void old?.close().catch(() => {})
+  } catch {}
+}
+
 function audio() {
   const c = createContext()
-  // iOS também usa o estado "interrupted" (ligação, app em segundo plano)
   if (c.state !== 'running') void c.resume().catch(() => {})
   return { c, out: master! }
 }
 
-// ---------- Desbloqueio de áudio (iPhone / iPad) ----------
-// No iOS (Safari e Chrome usam o mesmo motor), o Web Audio:
-// 1. fica mudo quando a chave lateral de silencioso está ligada;
-// 2. só é liberado dentro de certos eventos de toque (touchend/click);
-// 3. pode ficar "interrupted" depois de ligações ou ao voltar do segundo plano.
-// Solução: pedir a sessão de áudio "playback" (iOS 17+), tocar um áudio HTML
-// silencioso no primeiro toque (iOS antigos) e retomar o contexto a cada gesto.
+/** Estado atual do áudio (para o teste de som no perfil) */
+export function audioState(): string {
+  return ctx?.state ?? 'sem contexto'
+}
 
 let silentEl: HTMLAudioElement | null = null
-let silentPlayed = false
 
 function silentWavUrl() {
-  // WAV PCM 8-bit mono, 8 kHz, 0,05 s de silêncio
-  const samples = 400
-  const buf = new ArrayBuffer(44 + samples)
+  // WAV PCM 16-bit mono, 22.050 Hz, 0,5 s de silêncio
+  const rate = 22050
+  const samples = rate / 2
+  const bytes = samples * 2
+  const buf = new ArrayBuffer(44 + bytes)
   const v = new DataView(buf)
   const w = (o: number, s: string) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)))
-  w(0, 'RIFF'); v.setUint32(4, 36 + samples, true); w(8, 'WAVE')
+  w(0, 'RIFF'); v.setUint32(4, 36 + bytes, true); w(8, 'WAVE')
   w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
-  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true)
-  w(36, 'data'); v.setUint32(40, samples, true)
-  for (let i = 0; i < samples; i++) v.setUint8(44 + i, 128)
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true)
+  w(36, 'data'); v.setUint32(40, bytes, true)
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }))
 }
 
-function unlockAudio() {
+function playSilentLoop() {
+  if (!isIOS() || document.visibilityState !== 'visible') return
   try {
-    const nav = navigator as Navigator & { audioSession?: { type: string } }
-    if (nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback'
+    if (!silentEl) {
+      silentEl = document.createElement('audio')
+      silentEl.src = silentWavUrl()
+      silentEl.loop = true
+      silentEl.preload = 'auto'
+      silentEl.setAttribute('playsinline', '')
+      silentEl.setAttribute('x-webkit-airplay', 'deny')
+      ;(silentEl as HTMLAudioElement & { disableRemotePlayback?: boolean }).disableRemotePlayback = true
+    }
+    if (silentEl.paused) void silentEl.play().catch(() => {})
   } catch {}
+}
 
+let resuming = false
+
+function unlockAudio() {
+  // 1º a mídia HTML (muda a categoria de áudio), depois o Web Audio
+  playSilentLoop()
   try {
     const c = createContext()
-    if (c.state !== 'running') void c.resume().catch(() => {})
+    if (c.state !== 'running' && !resuming) {
+      resuming = true
+      c.resume()
+        .catch(() => resetContext())
+        .finally(() => (resuming = false))
+    }
     // um "tique" silencioso dentro do gesto libera o contexto no iOS
     const src = c.createBufferSource()
     src.buffer = c.createBuffer(1, 1, 22050)
     src.connect(c.destination)
     src.start(0)
-  } catch {}
-
-  try {
-    if (!silentEl) {
-      silentEl = new Audio(silentWavUrl())
-      silentEl.setAttribute('playsinline', '')
-      silentEl.preload = 'auto'
-    }
-    if (!silentPlayed && silentEl.paused) {
-      void silentEl
-        .play()
-        .then(() => (silentPlayed = true))
-        .catch(() => {})
-    }
-  } catch {}
+  } catch {
+    resetContext()
+  }
 }
 
 let unlockInstalled = false
@@ -87,12 +127,18 @@ let unlockInstalled = false
 export function installAudioUnlock() {
   if (unlockInstalled || typeof window === 'undefined') return
   unlockInstalled = true
+  requestPlaybackSession()
   const opts = { capture: true, passive: true } as const
   for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) {
     window.addEventListener(ev, unlockAudio, opts)
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
+    if (document.visibilityState === 'visible') {
+      if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => resetContext())
+    } else {
+      // sem tocar mídia em segundo plano (evita o player na tela de bloqueio)
+      silentEl?.pause()
+    }
   })
 }
 
@@ -136,6 +182,39 @@ function pianoNote(midi: number, start = 0, dur = 0.7, vol = 0.22) {
   tone(f * 2, { start, dur: dur * 0.6, type: 'sine', vol: vol * 0.25 })
 }
 
+/** Timbre de órgão: som sustentado (não decai), ideal para ouvir ligaduras */
+function organNote(midi: number, start = 0, dur = 0.7, vol = 0.16, fade = false) {
+  const { c, out } = audio()
+  const f = midiToFreq(midi)
+  const t = c.currentTime + start + 0.01
+  const end = t + Math.max(0.06, dur)
+  const g = c.createGain()
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.025)
+  if (fade) {
+    // diminui aos poucos até o silêncio (como na fermata bem executada)
+    g.gain.setValueAtTime(vol, t + 0.12)
+    g.gain.linearRampToValueAtTime(0.0001, end)
+  } else {
+    g.gain.setValueAtTime(vol, end - 0.03)
+    g.gain.exponentialRampToValueAtTime(0.0001, end + 0.04)
+  }
+  const lp = c.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 2400
+  lp.connect(g).connect(out)
+  for (const [mult, type, level] of [[1, 'triangle', 1], [2, 'sine', 0.35], [0.5, 'sine', 0.3]] as const) {
+    const osc = c.createOscillator()
+    const og = c.createGain()
+    osc.type = type
+    osc.frequency.setValueAtTime(f * mult, t)
+    og.gain.value = level
+    osc.connect(og).connect(lp)
+    osc.start(t)
+    osc.stop(end + 0.08)
+  }
+}
+
 const MUTE_KEY = 'trilha:muted'
 const muted = ref(false)
 let mutedLoaded = false
@@ -162,6 +241,11 @@ export function useAudio() {
   /** Agenda uma nota daqui a `start` segundos */
   function scheduleNote(midi: number, start: number, dur: number, vol = 0.22) {
     pianoNote(midi, start, dur, vol)
+  }
+
+  /** Nota sustentada (órgão) daqui a `start` segundos */
+  function scheduleOrgan(midi: number, start: number, dur: number, vol = 0.16, fade = false) {
+    organNote(midi, start, dur, vol, fade)
   }
 
   /** Clique de metrônomo; o 1º tempo do compasso é mais forte */
@@ -243,5 +327,5 @@ export function useAudio() {
     },
   }
 
-  return { muted, toggleMute, playMidi, playSequence, playDemo, scheduleNote, scheduleClick, sfx }
+  return { muted, toggleMute, playMidi, playSequence, playDemo, scheduleNote, scheduleOrgan, scheduleClick, sfx }
 }

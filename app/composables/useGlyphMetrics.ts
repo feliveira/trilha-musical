@@ -17,7 +17,7 @@ export function useGlyphMetrics() {
   if (import.meta.client && !started) {
     started = true
     document.fonts
-      .load('48px "Noto Music"', '\u{1D13D}\u{1D11E}')
+      .load('48px "Noto Music"', '\u{1D13D}\u{1D11E}\u{1D134}\u{1D135}')
       .catch(() => {})
       .finally(() => {
         cache.clear()

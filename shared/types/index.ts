@@ -26,8 +26,22 @@ export interface FigureRef {
 export type BarStyle = 'single' | 'double' | 'final'
 
 export type RhythmItem =
-  | { t: 'note'; v: FigureValue; pos?: number }
-  | { t: 'rest'; v: FigureValue }
+  | {
+      t: 'note'
+      v: FigureValue
+      pos?: number
+      /** Ponto de aumento (1) ou ponto duplo (2) */
+      dot?: 1 | 2
+      /** Ligadura de valor com a próxima nota (mesma altura): os valores se somam */
+      tie?: boolean
+      /** Ligadura de portamento: abrange esta nota e as N seguintes */
+      slur?: number
+      /** Faz parte de uma tercina (3 figuras no lugar de 2) */
+      triplet?: boolean
+      /** Fermata sobre a nota */
+      fermata?: boolean
+    }
+  | { t: 'rest'; v: FigureValue; dot?: 1 | 2; triplet?: boolean; fermata?: boolean }
   | { t: 'bar'; style: BarStyle }
   | { t: 'label'; text: string }
 
@@ -39,17 +53,63 @@ export interface RhythmSpec {
   singleLine?: boolean
   /** Mostra a contagem dos tempos abaixo das figuras */
   counts?: boolean
+  /** Símbolo no lugar dos números: C (4/4) ou C cortado (2/2) */
+  timeSymbol?: 'common' | 'cut'
+  /** Texto abaixo de cada figura (nota ou pausa), na ordem — ex.: "TA" ou o nome da nota */
+  lyrics?: string[]
 }
+
+export type Accidental = 'sharp' | 'flat'
+
+export interface StaffNote {
+  /** Posição na clave de sol (0 = 1ª linha) */
+  pos: number
+  acc?: Accidental
+  /** Destaque em cor */
+  hl?: boolean
+  /** Direção da haste desta nota (quando o evento tem figura com haste) */
+  stem?: 'up' | 'down'
+}
+
+export interface NoteEvent {
+  notes: StaffNote[]
+  /** Figura (padrão: semibreve) */
+  v?: FigureValue
+  /** 'both' = uníssono em duas vozes (haste para cima e para baixo) */
+  stems?: 'up' | 'down' | 'both'
+  /** Texto abaixo da pauta (ex.: nome da nota) */
+  label?: string
+  /** Segunda linha de texto (ex.: grau em algarismo romano) */
+  sub?: string
+}
+
+export interface NoteStaffSpec {
+  events: NoteEvent[]
+  /** Marcas entre notas vizinhas: "T" (tom) ou "st" (semitom) */
+  steps?: { from: number; text: string }[]
+}
+
+export type Hand = 'right' | 'left'
+export type ConductBeats = 2 | 3 | 4 | 6
 
 /** Ilustrações usadas em questões e opções */
 export type Visual =
   | { type: 'staff'; spec: StaffSpec }
   | { type: 'figures'; items: FigureRef[]; join?: boolean }
   | { type: 'rhythm'; spec: RhythmSpec }
-  | { type: 'timeSig'; top: number; bottom: number }
+  | { type: 'timeSig'; top: number; bottom: number; symbol?: 'common' | 'cut' }
   | { type: 'beams'; values: (8 | 16)[] }
   | { type: 'noteParts'; highlight: 'head' | 'stem' | 'flag' }
   | { type: 'barline'; style: BarStyle }
+  /** Desenho do movimento de condução; highlight destaca o ponto de um tempo */
+  | { type: 'conduct'; beats: ConductBeats; hand?: Hand; highlight?: number; hideNumbers?: boolean }
+  /** Intervalo na clave de sol: posições na pauta (0 = 1ª linha) */
+  | { type: 'interval'; low: number; high: number; harmonic?: boolean; count?: boolean }
+  | { type: 'endecagram'; clef?: Clef }
+  /** Notas na clave de sol com acidentes (escalas, semitons, uníssonos) */
+  | { type: 'notes'; spec: NoteStaffSpec }
+  /** Teclado de piano com teclas marcadas (midi → rótulo) */
+  | { type: 'keys'; from: number; to: number; marks: Record<number, string> }
 
 export type SoundDemo =
   | 'melody'
@@ -82,6 +142,30 @@ export type TheoryBlock =
   | { kind: 'barlines' }
   | { kind: 'timeSig' }
   | { kind: 'pulse' }
+  | { kind: 'endecagram' }
+  | { kind: 'readingModes' }
+  | { kind: 'moveWindow' }
+  | { kind: 'invisibleTable' }
+  | { kind: 'doDont'; do: string[]; dont: string[]; doTitle?: string; dontTitle?: string }
+  | { kind: 'conducting'; beats: ConductBeats }
+  | { kind: 'metronome' }
+  | { kind: 'tempoRange'; min: number; max: number }
+  | { kind: 'ties'; variant: 'value' | 'portamento' }
+  | { kind: 'dots' }
+  | { kind: 'intervals' }
+  | { kind: 'meters'; sigs: [number, number][] }
+  | { kind: 'timeSymbols' }
+  | { kind: 'steps'; items: string[] }
+  | { kind: 'triplets' }
+  | { kind: 'fermata' }
+  | { kind: 'toneSemitone' }
+  | { kind: 'accidentals' }
+  | { kind: 'semitoneTypes' }
+  | { kind: 'unison' }
+  | { kind: 'chromatic' }
+  | { kind: 'degrees' }
+  | { kind: 'majorPattern' }
+  | { kind: 'keyCircle'; mode: 'sharp' | 'flat' }
 
 export interface TheorySection {
   id: string // ex.: "1.1"

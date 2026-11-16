@@ -2,6 +2,7 @@
 import type { Visual } from '#shared/types'
 
 withDefaults(defineProps<{ visual: Visual; size?: number }>(), { size: 64 })
+const TIME_GLYPH = { common: '\u{1D134}', cut: '\u{1D135}' } as const
 </script>
 
 <template>
@@ -16,9 +17,45 @@ withDefaults(defineProps<{ visual: Visual; size?: number }>(), { size: 64 })
 
   <MusicRhythmStaff v-else-if="visual.type === 'rhythm'" :spec="visual.spec" :max-width="440" />
 
+  <div v-else-if="visual.type === 'timeSig' && visual.symbol" class="tglyph music" :style="{ fontSize: `${size * 1.1}px` }">
+    {{ TIME_GLYPH[visual.symbol] }}
+  </div>
+
   <div v-else-if="visual.type === 'timeSig'" class="tsig" :style="{ fontSize: `${size * 0.7}px` }">
     <span>{{ visual.top }}</span><span>{{ visual.bottom }}</span>
   </div>
+
+  <MusicConductDiagram
+    v-else-if="visual.type === 'conduct'"
+    :beats="visual.beats"
+    :hand="visual.hand"
+    :highlight="visual.highlight ?? null"
+    :hide-numbers="visual.hideNumbers"
+    :max-width="size * 3.4"
+  />
+
+  <MusicIntervalStaff
+    v-else-if="visual.type === 'interval'"
+    :low="visual.low"
+    :high="visual.high"
+    :harmonic="visual.harmonic"
+    :ladder="visual.count"
+    :max-width="360"
+  />
+
+  <MusicNoteStaff v-else-if="visual.type === 'notes'" :spec="visual.spec" :max-width="380" />
+
+  <MusicPianoKeys
+    v-else-if="visual.type === 'keys'"
+    class="qkeys"
+    :from="visual.from"
+    :to="visual.to"
+    :marks="visual.marks"
+    :hl="Object.keys(visual.marks).map(Number)"
+    :names="false"
+  />
+
+  <MusicEndecagramSvg v-else-if="visual.type === 'endecagram'" mode="endecagram" :focus="visual.clef ?? null" :max-width="400" />
 
   <MusicBeamedNotes v-else-if="visual.type === 'beams'" :values="visual.values" :size="size" />
 
@@ -51,6 +88,17 @@ withDefaults(defineProps<{ visual: Visual; size?: number }>(), { size: 64 })
   font-weight: 900;
   color: var(--faint);
   margin: 0 2px;
+}
+
+.qkeys {
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.tglyph {
+  text-align: center;
+  line-height: 1;
+  color: var(--text);
 }
 
 .tsig {

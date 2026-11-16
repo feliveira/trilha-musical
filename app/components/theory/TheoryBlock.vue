@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Lightbulb, TriangleAlert } from 'lucide-vue-next'
+import { Lightbulb, TriangleAlert, Check, X } from 'lucide-vue-next'
 import type { TheoryBlock } from '#shared/types'
 
 defineProps<{ block: TheoryBlock }>()
@@ -54,6 +54,50 @@ const FAMILY_COLORS = ['--fam-7', '--fam-6', '--fam-5', '--fam-4']
   <TheoryBarlineGallery v-else-if="block.kind === 'barlines'" />
   <TheoryTimeSigExplorer v-else-if="block.kind === 'timeSig'" />
   <TheoryPulseVsRhythm v-else-if="block.kind === 'pulse'" />
+  <TheoryEndecagramExplorer v-else-if="block.kind === 'endecagram'" />
+  <TheoryReadingModes v-else-if="block.kind === 'readingModes'" />
+  <TheoryMoveWindow v-else-if="block.kind === 'moveWindow'" />
+  <TheoryInvisibleTable v-else-if="block.kind === 'invisibleTable'" />
+  <TheoryConductingPattern v-else-if="block.kind === 'conducting'" :beats="block.beats" />
+  <TheoryMetronomeDemo v-else-if="block.kind === 'metronome'" />
+  <TheoryTempoRange v-else-if="block.kind === 'tempoRange'" :min="block.min" :max="block.max" />
+  <TheoryTieExamples v-else-if="block.kind === 'ties'" :variant="block.variant" />
+  <TheoryDotExplorer v-else-if="block.kind === 'dots'" />
+  <TheoryIntervalExplorer v-else-if="block.kind === 'intervals'" />
+  <TheoryMetersExplorer v-else-if="block.kind === 'meters'" :sigs="block.sigs" />
+  <TheoryTimeSymbols v-else-if="block.kind === 'timeSymbols'" />
+  <TheoryTripletCompare v-else-if="block.kind === 'triplets'" />
+  <TheoryFermataDemo v-else-if="block.kind === 'fermata'" />
+  <TheoryToneSemitone v-else-if="block.kind === 'toneSemitone'" />
+  <TheoryAccidentalsDemo v-else-if="block.kind === 'accidentals'" />
+  <TheorySemitoneTypes v-else-if="block.kind === 'semitoneTypes'" />
+  <TheoryUnisonDemo v-else-if="block.kind === 'unison'" />
+  <TheoryChromaticScale v-else-if="block.kind === 'chromatic'" />
+  <TheoryScaleDegrees v-else-if="block.kind === 'degrees'" />
+  <TheoryMajorPattern v-else-if="block.kind === 'majorPattern'" />
+  <TheoryKeyCircle v-else-if="block.kind === 'keyCircle'" :mode="block.mode" />
+
+  <div v-else-if="block.kind === 'doDont'" class="dodont">
+    <div class="dd do">
+      <p class="dd-title"><Check :size="18" :stroke-width="3" /> {{ block.doTitle ?? 'Faça' }}</p>
+      <ul>
+        <li v-for="t in block.do" :key="t"><RichText :text="t" /></li>
+      </ul>
+    </div>
+    <div class="dd dont">
+      <p class="dd-title"><X :size="18" :stroke-width="3" /> {{ block.dontTitle ?? 'Evite' }}</p>
+      <ul>
+        <li v-for="t in block.dont" :key="t"><RichText :text="t" /></li>
+      </ul>
+    </div>
+  </div>
+
+  <ol v-else-if="block.kind === 'steps'" class="steps">
+    <li v-for="(t, i) in block.items" :key="i">
+      <span class="step-n">{{ i + 1 }}</span>
+      <p><RichText :text="t" /></p>
+    </li>
+  </ol>
   <figure v-else-if="block.kind === 'rhythm'" class="fig">
     <MusicRhythmStaff :spec="block.spec" playable :metronome="block.metronome" />
     <figcaption v-if="block.caption" class="muted">{{ block.caption }}</figcaption>
@@ -177,6 +221,88 @@ const FAMILY_COLORS = ['--fam-7', '--fam-6', '--fam-5', '--fam-4']
   padding: 4px 9px;
   border-radius: var(--r-xs);
   background: var(--surface-2);
+}
+
+.dodont {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .dodont {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.dd {
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.dd ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.dd-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.do {
+  background: var(--success-soft);
+}
+
+.do .dd-title {
+  color: var(--success-dark);
+}
+
+.dont {
+  background: var(--danger-soft);
+}
+
+.dont .dd-title {
+  color: var(--danger-dark);
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.steps li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.step-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-xs);
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  font-weight: 900;
+  font-size: 14px;
 }
 
 .fig {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Flame, Zap, Star, BookOpen, LogOut, Volume2, VolumeX, Crown, Gamepad2, Pencil, Check, X } from 'lucide-vue-next'
+import { Flame, Zap, Star, BookOpen, LogOut, Volume2, VolumeX, Crown, Gamepad2, Pencil, Check, X, Music } from 'lucide-vue-next'
 import { TOTAL_MODULES } from '~/data/modules'
 
 const { user, streak, trail, logout, profileName, updateName } = useUser()
@@ -33,7 +33,20 @@ async function saveName() {
     savingName.value = false
   }
 }
-const { muted, toggleMute } = useAudio()
+const { muted, toggleMute, playSequence } = useAudio()
+
+// Teste de som: ajuda a descobrir se o áudio está liberado no aparelho
+const soundMsg = ref('')
+function testSound() {
+  playSequence([60, 64, 67, 72], 0.18, 0.4)
+  soundMsg.value = ''
+  setTimeout(() => {
+    soundMsg.value =
+      audioState() === 'running'
+        ? 'Som liberado. Se não ouviu nada, aumente o volume do aparelho (botões laterais).'
+        : `O áudio ainda está bloqueado (${audioState()}). Toque de novo em "Testar som"; se continuar, feche a aba e abra o app outra vez.`
+  }, 500)
+}
 
 const doneCount = computed(() => trail.value.filter((n) => n.status === 'done').length)
 const totalStars = computed(() => trail.value.reduce((s, n) => s + n.stars, 0))
@@ -135,6 +148,8 @@ const played = computed(() => trail.value.filter((n) => n.progress.attempts > 0 
     <p v-else class="muted empty">Você ainda não começou nenhum módulo. Que tal começar agora?</p>
 
     <div class="actions">
+      <button class="btn btn-ghost btn-block" @click="testSound"><Music :size="20" /> Testar som</button>
+      <p v-if="soundMsg" class="muted small sound-msg">{{ soundMsg }}</p>
       <button class="btn btn-ghost btn-block" @click="toggleMute">
         <component :is="muted ? VolumeX : Volume2" :size="20" />
         {{ muted ? 'Ativar efeitos sonoros' : 'Silenciar efeitos sonoros' }}
@@ -341,6 +356,11 @@ h2 {
   border: 2px dashed var(--border);
   border-radius: var(--r-md);
   text-align: center;
+}
+
+.sound-msg {
+  text-align: center;
+  padding: 0 8px;
 }
 
 .actions {

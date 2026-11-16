@@ -34,10 +34,10 @@ A coleção `users` e seus índices são criados automaticamente no primeiro ace
 
 O conteúdo fica em `app/data/`:
 
-- `modulo-01.ts`, `modulo-02.ts` — teoria (seções e blocos) e banco de questões de cada módulo.
+- `modulo-01.ts` … `modulo-06.ts` — teoria (seções e blocos) e banco de questões de cada módulo.
 - `modules.ts` — lista dos 16 módulos, nota mínima para liberar o próximo (`PASS_SCORE`) e questões por sessão.
 
-Para um novo módulo, crie `modulo-03.ts` seguindo o mesmo formato e adicione-o ao array `ready` em `modules.ts`. Os módulos sem conteúdo aparecem na trilha como "Em breve".
+Para um novo módulo, crie `modulo-07.ts` seguindo o mesmo formato e adicione-o ao array `ready` em `modules.ts`. Os módulos sem conteúdo aparecem na trilha como "Em breve".
 
 **Tipos de bloco de teoria:** `p`, `def`, `tip`, `warn`, `wave`, `instruments`, `cards` (com som opcional), `staircase`, `octaves`, `staffAnatomy`, `staff` (pauta com notas) `clefs`, `h` (subtítulo), `figuresTable`, `chocolate`, `noteAnatomy`, `beams`, `rhythm` (trecho com figuras, fórmula e barras, tocável), `barlines`, `timeSig` e `pulse`.
 
@@ -55,7 +55,21 @@ As posições na pauta (`staff.notes`) contam de baixo para cima: `0` = 1ª linh
 - **Ofensiva:** dias seguidos com pelo menos uma lição, leitura ou partida no Ensaio.
 - **Ranking semanal:** soma o XP de segunda 00:00 a domingo 23:59 (horário de Brasília). Na virada da semana, quem terminou em 1º ganha uma vitória (fica no perfil) e o XP semanal de todos zera. O XP total nunca zera.
 - **Nome no ranking:** cada aluno pode definir seu nome na tela de perfil (sem nome, usamos o início do e-mail).
-- **Ensaio (`/ensaio`):** jogos que valem XP — Leitura relâmpago (notas na pauta em 60 s, claves de sol/fá/dó), Soma de figuras (som ou silêncio) e Pares de figuras (nome, pausa ou número).
+- **Ensaio (`/ensaio`):** jogos que valem XP — Leitura relâmpago (notas na pauta em 60 s, claves de sol/fá/dó), Soma de figuras (som ou silêncio) Pares de figuras (nome, pausa ou número), Nome da escala (sustenidos ou bemóis) e Próximo acidente (qual sustenido/bemol entra na escala seguinte).
 - Questões erradas voltam no fim da lição até serem acertadas (sem afetar a nota).
 - Sequências de acertos, efeitos sonoros (podem ser silenciados) e confete.
 - Atalhos no computador: teclas `1`–`4` escolhem a opção, `Enter` verifica/continua.
+
+## Testar localmente sem o Atlas
+
+Com o arquivo `.env` apontando para o Atlas, `npm run dev` usa o banco real. Para testar sem mexer nos dados reais, crie um `.env.offline` com `NUXT_MONGODB_URI=` (vazio) e rode:
+
+```bash
+npx nuxi dev --port 3001 --dotenv .env.offline
+```
+
+Os dados ficam em `.data/kv/` (ignorado pelo git).
+
+## Som no iPhone
+
+O iOS silencia o Web Audio quando a chave lateral está no modo silencioso. O app pede a sessão de áudio "playback" e mantém um áudio silencioso em loop enquanto a página está aberta, o que libera o som mesmo no silencioso. No perfil há um botão **Testar som** que mostra se o áudio foi liberado no aparelho.

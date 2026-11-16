@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Zap, Plus, Link2, Play, Trophy } from 'lucide-vue-next'
+import { Zap, Plus, Link2, Play, Trophy, KeyRound, Sparkles } from 'lucide-vue-next'
 import { GAMES } from '~/data/games'
 import { gameXp, GAME_MAX_SCORE } from '#shared/utils/games'
 
 const { gameBest } = useUser()
-const ICONS = { leitura: Zap, soma: Plus, pares: Link2 }
-const COLORS = { leitura: 'var(--fam-3)', soma: 'var(--fam-5)', pares: 'var(--fam-7)' }
+const ICONS = { leitura: Zap, soma: Plus, pares: Link2, escalas: KeyRound, acidentes: Sparkles }
+const COLORS = { leitura: 'var(--fam-3)', soma: 'var(--fam-5)', pares: 'var(--fam-7)', escalas: 'var(--gold-fill)', acidentes: 'var(--flame-fill)' }
 
 const modes = reactive<Record<string, string>>(Object.fromEntries(GAMES.map((g) => [g.id, g.modes[0]!.id])))
 </script>

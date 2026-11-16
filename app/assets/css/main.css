@@ -66,6 +66,15 @@
   --fam-6: #719ddf;
   --fam-7: #6190d7;
 
+  /* pontos do movimento de condução (como no método) */
+  --beat-1: #3a4252;
+  --beat-2: #4a63c8;
+  --beat-3: #3fa672;
+  --beat-4: #e0605e;
+  --beat-5: #8a6bd1;
+  --beat-6: #c08a1e;
+  --beat-prep: #6fb6e8;
+
   --backdrop: rgba(40, 49, 66, 0.32);
 
   --r-xs: 8px;

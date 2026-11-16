@@ -45,6 +45,28 @@ export const GAMES: GameMeta[] = [
       { id: 'numero', label: 'Nº de equivalência' },
     ],
   },
+  {
+    id: 'escalas',
+    title: 'Nome da escala',
+    tagline: 'Veja a escala na pauta e descubra qual escala maior ela é.',
+    recommended: 'Módulo 6',
+    scoreLabel: 'acertos',
+    modes: [
+      { id: 'sustenidos', label: 'Com sustenidos' },
+      { id: 'bemois', label: 'Com bemóis' },
+    ],
+  },
+  {
+    id: 'acidentes',
+    title: 'Próximo acidente',
+    tagline: 'Qual acidente entra para formar a próxima escala da sequência?',
+    recommended: 'Módulo 6',
+    scoreLabel: 'acertos',
+    modes: [
+      { id: 'sustenidos', label: 'Sustenidos' },
+      { id: 'bemois', label: 'Bemóis' },
+    ],
+  },
 ]
 
 export function gameMeta(id: GameId) {

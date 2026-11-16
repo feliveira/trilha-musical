@@ -4,8 +4,24 @@
     {
       "name": "nuxt-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "nuxt-dev-offline",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "nuxi",
+        "dev",
+        "--port",
+        "3001",
+        "--dotenv",
+        ".env.offline"
+      ],
+      "port": 3001
     }
   ]
 }
