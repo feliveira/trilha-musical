@@ -120,7 +120,7 @@ export const modulo05: ModuleDef = {
       blocks: [
         {
           kind: 'p',
-          text: 'O movimento em 6 é **igual ao movimento em 2**, mas **cada tempo é dividido em 3 movimentos**: a mão sobe do **1 ao 4** em três batidas e desce do **4 ao 1** em outras três.',
+          text: 'O movimento em 6 é **igual ao movimento em 2**, mas **cada tempo é dividido em 3 movimentos**: uma **reta para cima** com os pulsos **1, 2 e 3** e uma **reta para baixo** com os pulsos **4, 5 e 6**. Basicamente, a mão sobe e desce.',
         },
         { kind: 'conducting', beats: 6 },
         {

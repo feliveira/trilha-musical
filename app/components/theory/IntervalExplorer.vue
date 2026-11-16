@@ -6,7 +6,7 @@ const size = ref(3)
 const low = ref(-2) // Dó3
 const harmonic = ref(false)
 const active = ref<number | null>(null)
-const { playMidi, scheduleNote } = useAudio()
+const { playMidi, scheduleNote, onInterrupt } = useAudio()
 let timers: ReturnType<typeof setTimeout>[] = []
 
 const SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -50,6 +50,10 @@ function moveLow(d: number) {
   low.value = Math.min(4, Math.max(-3, low.value + d))
 }
 
+onInterrupt(() => {
+  clearTimers()
+  active.value = null
+})
 onBeforeUnmount(clearTimers)
 </script>
 

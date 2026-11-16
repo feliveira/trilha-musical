@@ -3,6 +3,7 @@
 import { Play } from 'lucide-vue-next'
 import type { NoteStaffSpec } from '#shared/types'
 import type { Pitch } from '~/utils/scales'
+import { accType, pitchLabel, pitchMidi, pitchPos } from '~/utils/scales'
 
 type Id = 'crom' | 'diat' | 'nat'
 const sel = ref<Id>('crom')

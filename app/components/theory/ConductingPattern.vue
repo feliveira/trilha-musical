@@ -4,7 +4,7 @@ import { Play, Square, Minus, Plus } from 'lucide-vue-next'
 import type { ConductBeats, Hand } from '#shared/types'
 
 const props = defineProps<{ beats: ConductBeats }>()
-const { scheduleClick } = useAudio()
+const { scheduleClick, onInterrupt } = useAudio()
 
 const hand = ref<Hand>('right')
 const bpm = ref(props.beats === 6 ? 100 : 60)
@@ -76,6 +76,7 @@ function setBpm(v: number) {
 }
 
 watch([hand, sixMode], () => playing.value && stop())
+onInterrupt(stop)
 onBeforeUnmount(stop)
 
 const chips = computed(() => {

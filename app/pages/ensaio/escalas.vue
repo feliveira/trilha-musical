@@ -4,6 +4,7 @@ import { Play } from 'lucide-vue-next'
 import { ESCALAS_ROUNDS } from '#shared/utils/games'
 import { gameMeta } from '~/data/games'
 import type { ScaleRound } from '~/utils/gameGen'
+import { keyName, majorScale, pitchLabel, pitchMidi, scaleOctave, scaleSpec } from '~/utils/scales'
 
 definePageMeta({ layout: 'focus' })
 
@@ -12,7 +13,7 @@ const meta = gameMeta('escalas')
 const mode = route.query.modo === 'bemois' ? 'bemois' : 'sustenidos'
 const sharp = mode === 'sustenidos'
 const modeLabel = meta.modes.find((m) => m.id === mode)!.label
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 
 const gen = (prev?: ScaleRound) => genScaleRound(sharp, prev)
 const prompt = () => 'Que escala maior é esta?'
@@ -22,9 +23,17 @@ function feedback(r: ScaleRound) {
   return `**${keyName(r.key)}**: começa e termina em ${pitchLabel(r.key)}, com ${accs.join(', ')}.`
 }
 
-function listen(r: ScaleRound) {
-  majorScale(r.key, scaleOctave(r.key)).forEach((p, i) => setTimeout(() => playMidi(pitchMidi(p), 0.4), i * 300))
+let timers: ReturnType<typeof setTimeout>[] = []
+function stopListen() {
+  timers.forEach(clearTimeout)
+  timers = []
 }
+function listen(r: ScaleRound) {
+  stopListen()
+  timers = majorScale(r.key, scaleOctave(r.key)).map((p, i) => setTimeout(() => playMidi(pitchMidi(p), 0.4), i * 300))
+}
+onInterrupt(stopListen)
+onBeforeUnmount(stopListen)
 </script>
 
 <template>

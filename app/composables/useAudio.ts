@@ -151,6 +151,76 @@ interface ToneOpts {
   filter?: number
 }
 
+// ---------- Quem está tocando ----------
+// Cada componente que usa useAudio() é um "dono". Quando outro dono começa a tocar,
+// os sons anteriores param (e o componente anterior é avisado para parar animações);
+// quando o componente sai da tela, os sons dele param também.
+
+interface Voice {
+  owner: number
+  gain: GainNode
+  srcs: AudioScheduledSourceNode[]
+}
+
+const voices = new Set<Voice>()
+let tagOwner = 0
+let currentOwner = 0
+let ownerSeq = 0
+const interrupts = new Map<number, () => void>()
+
+function track(gain: GainNode, srcs: AudioScheduledSourceNode[]) {
+  const v: Voice = { owner: tagOwner, gain, srcs }
+  voices.add(v)
+  srcs[srcs.length - 1]!.onended = () => voices.delete(v)
+}
+
+/** Silencia (com um fade bem curto) as vozes cujo dono satisfaz o filtro */
+function silence(match: (owner: number) => boolean) {
+  if (!ctx) return
+  const t = ctx.currentTime
+  for (const v of [...voices]) {
+    if (!match(v.owner)) continue
+    try {
+      const g = v.gain.gain
+      g.cancelScheduledValues(t)
+      g.setValueAtTime(g.value, t)
+      g.linearRampToValueAtTime(0, t + 0.04)
+    } catch {}
+    for (const src of v.srcs) {
+      try {
+        src.stop(t + 0.06)
+      } catch {}
+    }
+    voices.delete(v)
+  }
+}
+
+function claim(owner: number) {
+  tagOwner = owner
+  if (currentOwner === owner) return
+  const prev = currentOwner
+  currentOwner = owner
+  silence((o) => o !== owner)
+  const cb = interrupts.get(prev)
+  if (cb) {
+    try {
+      cb()
+    } catch {}
+  }
+}
+
+/** Para todos os sons (ex.: ao trocar de página) */
+export function stopAllAudio() {
+  silence(() => true)
+  const cb = interrupts.get(currentOwner)
+  currentOwner = 0
+  if (cb) {
+    try {
+      cb()
+    } catch {}
+  }
+}
+
 function tone(freq: number, o: ToneOpts = {}) {
   const { c, out } = audio()
   const { start = 0, dur = 0.5, type = 'triangle', vol = 0.22, attack = 0.012, filter } = o
@@ -173,6 +243,7 @@ function tone(freq: number, o: ToneOpts = {}) {
   node.connect(g).connect(out)
   osc.start(t)
   osc.stop(t + dur + 0.05)
+  track(g, [osc])
 }
 
 /** Timbre suave tipo "piano de brinquedo" */
@@ -203,8 +274,10 @@ function organNote(midi: number, start = 0, dur = 0.7, vol = 0.16, fade = false)
   lp.type = 'lowpass'
   lp.frequency.value = 2400
   lp.connect(g).connect(out)
+  const oscs: OscillatorNode[] = []
   for (const [mult, type, level] of [[1, 'triangle', 1], [2, 'sine', 0.35], [0.5, 'sine', 0.3]] as const) {
     const osc = c.createOscillator()
+    oscs.push(osc)
     const og = c.createGain()
     osc.type = type
     osc.frequency.setValueAtTime(f * mult, t)
@@ -213,6 +286,7 @@ function organNote(midi: number, start = 0, dur = 0.7, vol = 0.16, fade = false)
     osc.start(t)
     osc.stop(end + 0.08)
   }
+  track(g, oscs)
 }
 
 const MUTE_KEY = 'trilha:muted'
@@ -227,6 +301,20 @@ export function useAudio() {
     } catch {}
   }
 
+  const owner = ++ownerSeq
+  if (getCurrentInstance()) {
+    onBeforeUnmount(() => {
+      silence((o) => o === owner)
+      if (currentOwner === owner) currentOwner = 0
+      interrupts.delete(owner)
+    })
+  }
+
+  /** Avisa o componente quando outro som começar (para parar timers e animações) */
+  function onInterrupt(cb: () => void) {
+    interrupts.set(owner, cb)
+  }
+
   function toggleMute() {
     muted.value = !muted.value
     try {
@@ -235,31 +323,37 @@ export function useAudio() {
   }
 
   function playMidi(midi: number, dur = 0.7) {
+    claim(owner)
     pianoNote(midi, 0, dur)
   }
 
   /** Agenda uma nota daqui a `start` segundos */
   function scheduleNote(midi: number, start: number, dur: number, vol = 0.22) {
+    claim(owner)
     pianoNote(midi, start, dur, vol)
   }
 
   /** Nota sustentada (órgão) daqui a `start` segundos */
   function scheduleOrgan(midi: number, start: number, dur: number, vol = 0.16, fade = false) {
+    claim(owner)
     organNote(midi, start, dur, vol, fade)
   }
 
   /** Clique de metrônomo; o 1º tempo do compasso é mais forte */
   function scheduleClick(start: number, accent = false) {
+    claim(owner)
     tone(accent ? 1760 : 1320, { start, dur: 0.06, type: 'square', vol: accent ? 0.07 : 0.04, attack: 0.002, filter: 4000 })
   }
 
   function playSequence(midis: number[], step = 0.32, dur = 0.5) {
+    claim(owner)
     midis.forEach((m, i) => pianoNote(m, i * step, dur))
     return midis.length * step * 1000
   }
 
   /** Toca uma demonstração e retorna a duração em ms */
   function playDemo(kind: SoundDemo): number {
+    claim(owner)
     const C4 = 60
     switch (kind) {
       case 'melody':
@@ -304,28 +398,33 @@ export function useAudio() {
   const sfx = {
     correct() {
       if (muted.value) return
+      tagOwner = owner // efeitos não interrompem outros sons
       tone(midiToFreq(76), { dur: 0.16, type: 'triangle', vol: 0.18 })
       tone(midiToFreq(81), { start: 0.09, dur: 0.3, type: 'triangle', vol: 0.18 })
     },
     wrong() {
       if (muted.value) return
+      tagOwner = owner // efeitos não interrompem outros sons
       tone(midiToFreq(50), { dur: 0.16, type: 'square', vol: 0.06, filter: 900 })
       tone(midiToFreq(46), { start: 0.13, dur: 0.3, type: 'square', vol: 0.06, filter: 900 })
     },
     complete() {
       if (muted.value) return
+      tagOwner = owner // efeitos não interrompem outros sons
       ;[72, 76, 79, 84].forEach((m, i) => pianoNote(m, i * 0.11, 0.5, 0.18))
       ;[72, 76, 79, 84].forEach((m) => pianoNote(m, 0.5, 1.2, 0.08))
     },
     tap() {
       if (muted.value) return
+      tagOwner = owner // efeitos não interrompem outros sons
       tone(1200, { dur: 0.04, type: 'sine', vol: 0.05, attack: 0.003 })
     },
     combo() {
       if (muted.value) return
+      tagOwner = owner // efeitos não interrompem outros sons
       ;[79, 84, 88].forEach((m, i) => tone(midiToFreq(m), { start: i * 0.06, dur: 0.18, type: 'triangle', vol: 0.12 }))
     },
   }
 
-  return { muted, toggleMute, playMidi, playSequence, playDemo, scheduleNote, scheduleOrgan, scheduleClick, sfx }
+  return { muted, toggleMute, playMidi, playSequence, playDemo, scheduleNote, scheduleOrgan, scheduleClick, sfx, onInterrupt }
 }

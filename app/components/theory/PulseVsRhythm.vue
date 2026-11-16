@@ -2,7 +2,7 @@
 // Pulsação (batida constante) × ritmo (sons longos, curtos e silêncios sobre a pulsação).
 import { Heart, TriangleAlert, Play, Square } from 'lucide-vue-next'
 
-const { scheduleNote, scheduleClick } = useAudio()
+const { scheduleNote, scheduleClick, onInterrupt } = useAudio()
 
 const BEATS = 8
 const BEAT = 0.6 // segundos (100 bpm)
@@ -51,6 +51,7 @@ function play(m: 'pulse' | 'rhythm' | 'both') {
   timers.push(setTimeout(stop, (t0 + BEATS * BEAT) * 1000 + 200))
 }
 
+onInterrupt(stop)
 onBeforeUnmount(stop)
 </script>
 

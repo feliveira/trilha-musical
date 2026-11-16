@@ -24,7 +24,7 @@ const props = withDefaults(
   { playable: false, metronome: false, bpm: 76, maxWidth: 640, monotone: false, voice: 'piano', playLabel: 'Ouvir', fixedScale: undefined },
 )
 
-const { scheduleNote, scheduleOrgan, scheduleClick } = useAudio()
+const { scheduleNote, scheduleOrgan, scheduleClick, onInterrupt } = useAudio()
 const { centerAt } = useGlyphMetrics()
 
 const HALF = 6
@@ -305,6 +305,7 @@ function play() {
   timers.push(setTimeout(stop, t * 1000 + 300))
 }
 
+onInterrupt(stop)
 onBeforeUnmount(stop)
 </script>
 

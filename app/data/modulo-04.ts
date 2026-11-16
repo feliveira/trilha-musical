@@ -149,7 +149,7 @@ export const modulo04: ModuleDef = {
       blocks: [
         {
           kind: 'p',
-          text: 'Nos compassos em 3, use este movimento. **Cada tempo é um movimento**: o 1º **embaixo**, o 2º **para fora** e o 3º **em cima**.',
+          text: 'Nos compassos em 3, use este movimento. **Cada tempo é um movimento**: o 1º **embaixo**, o 2º **para fora** e o 3º **em cima**. Do 3º tempo, a mão **desce direto** para o 1.',
         },
         { kind: 'conducting', beats: 3 },
         { kind: 'h', text: 'Lembretes importantes' },

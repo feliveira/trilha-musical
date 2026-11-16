@@ -5,8 +5,12 @@ type Col = 'names' | 'rests' | 'numbers'
 const hidden = ref<Col | null>(null)
 const revealed = ref<Set<string>>(new Set())
 const active = ref<number | null>(null)
-const { scheduleNote } = useAudio()
+const { scheduleNote, onInterrupt } = useAudio()
 let timer: ReturnType<typeof setTimeout> | null = null
+onInterrupt(() => {
+  if (timer) clearTimeout(timer)
+  active.value = null
+})
 
 function toggleHide(c: Col) {
   hidden.value = hidden.value === c ? null : c

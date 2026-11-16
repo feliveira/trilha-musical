@@ -42,7 +42,7 @@ const CLEFS: ClefInfo[] = [
 const sel = ref(0)
 const info = computed(() => CLEFS[sel.value]!)
 const active = ref<number | null>(null)
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 let timers: ReturnType<typeof setTimeout>[] = []
 
 const lineIndex = computed(() => CLEF_REFERENCE_POS[info.value.clef] / 2 + 1)
@@ -81,6 +81,7 @@ function playScale() {
   })
 }
 
+onInterrupt(stop)
 onBeforeUnmount(stop)
 </script>
 

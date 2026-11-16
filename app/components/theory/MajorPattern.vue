@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Padrão das escalas maiores (T T st T T T st) na escala modelo, Dó Maior.
 import { Play, Square } from 'lucide-vue-next'
+import { MAJOR_PATTERN, majorScale, pitchMidi, scaleSpec } from '~/utils/scales'
 
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 const scale = majorScale({ step: 0, acc: 0 }, 4)
 const midis = scale.map(pitchMidi)
 const spec = scaleSpec({ step: 0, acc: 0 }, { degrees: true, steps: true })
@@ -32,6 +33,7 @@ function play() {
   )
   timers.push(setTimeout(stop, midis.length * 450 + 300))
 }
+onInterrupt(stop)
 onBeforeUnmount(stop)
 </script>
 

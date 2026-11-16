@@ -5,7 +5,7 @@ import type { Clef } from '#shared/types'
 type Mode = 'separate' | 'aligned' | 'endecagram'
 const mode = ref<Mode>('separate')
 const active = ref<Clef | null>(null)
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 let timers: ReturnType<typeof setTimeout>[] = []
 
 const STEPS: { id: Mode; label: string; text: string }[] = [
@@ -42,6 +42,11 @@ function listen() {
   timers.push(setTimeout(() => (active.value = null), 2400))
 }
 
+onInterrupt(() => {
+  timers.forEach(clearTimeout)
+  timers = []
+  active.value = null
+})
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 

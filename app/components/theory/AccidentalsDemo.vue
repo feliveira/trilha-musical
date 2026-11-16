@@ -3,6 +3,7 @@
 import { Play, ArrowUp, ArrowDown } from 'lucide-vue-next'
 import type { NoteStaffSpec } from '#shared/types'
 import type { Pitch } from '~/utils/scales'
+import { FLAT, SHARP, accType, pitchLabel, pitchLongName, pitchMidi, pitchPos } from '~/utils/scales'
 
 const kind = ref<1 | -1>(1)
 const step = ref(5) // Lá

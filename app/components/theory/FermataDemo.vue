@@ -3,7 +3,7 @@
 import { Play, Square, Check, X } from 'lucide-vue-next'
 import type { RhythmSpec } from '#shared/types'
 
-const { scheduleOrgan } = useAudio()
+const { scheduleOrgan, onInterrupt } = useAudio()
 
 const spec: RhythmSpec = {
   timeSig: [4, 4],
@@ -69,6 +69,7 @@ function play(way: Way) {
   timers.push(setTimeout(stop, t * 1000 + 200))
 }
 
+onInterrupt(stop)
 onBeforeUnmount(stop)
 </script>
 

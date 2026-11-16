@@ -12,7 +12,7 @@ const angle = ref(0)
 const flash = ref(false)
 const beatCount = ref(0)
 
-const { scheduleClick } = useAudio()
+const { scheduleClick, onInterrupt } = useAudio()
 const MIN = 40
 const MAX = 208
 const AMP = 26
@@ -72,6 +72,7 @@ function setBpm(v: number) {
 }
 
 defineExpose({ setBpm, play, stop })
+onInterrupt(stop)
 onBeforeUnmount(stop)
 </script>
 

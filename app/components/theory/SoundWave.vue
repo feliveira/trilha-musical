@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Ear, Play } from 'lucide-vue-next'
 
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 const playing = ref(false)
+onInterrupt(() => (playing.value = false))
 
 function play() {
   playMidi(69, 1.4)

@@ -37,8 +37,11 @@ function labelPos(i: number) {
   const len = Math.hypot(dx, dy) || 1
   dx /= len
   dy /= len
-  // pontos quase no eixo vertical: número ao lado, para não cobrir as setas
-  if (Math.abs(dx) < 0.35) return { x: p.x + (props.hand === 'left' ? 24 : -24), y: p.y + 6 }
+  // pontos quase no eixo vertical: número do lado de fora (longe da preparação, que fica do lado da mão)
+  if (Math.abs(dx) < 0.35) {
+    const side = p.x > CENTER.x + 2 ? 1 : p.x < CENTER.x - 2 ? -1 : props.hand === 'left' ? 1 : -1
+    return { x: p.x + side * 24, y: p.y + 6 }
+  }
   return { x: p.x + dx * 24, y: p.y + dy * 24 + 6 }
 }
 

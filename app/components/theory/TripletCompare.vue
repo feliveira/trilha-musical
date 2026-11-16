@@ -5,7 +5,7 @@ import type { RhythmItem, RhythmSpec } from '#shared/types'
 
 type Mode = 'normal' | 'triplet'
 const mode = ref<Mode>('triplet')
-const { scheduleNote, scheduleClick } = useAudio()
+const { scheduleNote, scheduleClick, onInterrupt } = useAudio()
 
 const n8 = (pos: number, triplet = false): RhythmItem => ({ t: 'note', v: 8, pos, triplet: triplet || undefined })
 const half = (pos: number): RhythmItem => ({ t: 'note', v: 2, pos })
@@ -76,6 +76,7 @@ function play() {
 }
 
 watch(mode, stop)
+onInterrupt(stop)
 onBeforeUnmount(stop)
 
 // cada tempo é dividido em 6 colunas: 2 colcheias = 3 + 3; tercina = 2 + 2 + 2

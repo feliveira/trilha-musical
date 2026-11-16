@@ -2,7 +2,7 @@
 // Mesa invisível: em cada tempo a mão "bate" numa superfície rígida imaginária e volta.
 import { Play, Square } from 'lucide-vue-next'
 
-const { scheduleClick } = useAudio()
+const { scheduleClick, onInterrupt } = useAudio()
 const BPM = 66
 const BEATS = 8
 const playing = ref(false)
@@ -26,6 +26,7 @@ function play() {
   timers.push(setTimeout(stop, (0.15 + BEATS * B) * 1000))
 }
 
+onInterrupt(stop)
 onBeforeUnmount(stop)
 </script>
 

@@ -2,33 +2,36 @@
 // Graus da escala de Dó: algarismos romanos e nomes de cada grau, subindo e descendo.
 import { Play, Square } from 'lucide-vue-next'
 import type { NoteStaffSpec } from '#shared/types'
+import { DEGREES, majorScale, pitchLabel, pitchMidi, pitchPos } from '~/utils/scales'
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 
 const up = majorScale({ step: 0, acc: 0 }, 4)
 const notes = [...up, ...up.slice(0, 7).reverse()]
 const degreeOf = (i: number) => (i < 8 ? i % 7 : (14 - i) % 7)
 
-const sel = ref<number>(0) // grau 0–6
+// nota destacada (índice na escala subindo e descendo): um grau de cada vez, da esquerda para a direita
+const selIdx = ref(0)
+const sel = computed(() => degreeOf(selIdx.value))
 const active = ref<number | null>(null)
 
 const spec = computed<NoteStaffSpec>(() => ({
   events: notes.map((p, i) => ({
-    notes: [{ pos: pitchPos(p), hl: degreeOf(i) === sel.value }],
+    notes: [{ pos: pitchPos(p), hl: i === selIdx.value }],
     label: pitchLabel(p),
     sub: ROMAN[degreeOf(i)],
   })),
 }))
 
 function choose(i: number) {
-  sel.value = degreeOf(i)
+  selIdx.value = i
   active.value = i
   playMidi(pitchMidi(notes[i]!), 0.5)
 }
 
 function chooseDegree(d: number) {
-  sel.value = d
+  selIdx.value = d
   playMidi(pitchMidi(up[d]!), 0.5)
 }
 
@@ -47,13 +50,14 @@ function play() {
     timers.push(
       setTimeout(() => {
         active.value = i
-        sel.value = degreeOf(i)
+        selIdx.value = i
         playMidi(pitchMidi(p), 0.4)
       }, i * 380),
     ),
   )
   timers.push(setTimeout(stop, notes.length * 380 + 300))
 }
+onInterrupt(stop)
 onBeforeUnmount(stop)
 
 const deg = computed(() => DEGREES[sel.value]!)

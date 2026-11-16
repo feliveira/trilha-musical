@@ -3,9 +3,10 @@
 import { Play, Square } from 'lucide-vue-next'
 import type { NoteStaffSpec } from '#shared/types'
 import type { Pitch } from '~/utils/scales'
+import { accType, pitchLabel, pitchMidi, pitchPos } from '~/utils/scales'
 
 const dir = ref<'up' | 'down'>('up')
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 
 const UP: Pitch[] = [
   [0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0],
@@ -47,6 +48,7 @@ function play() {
   timers.push(setTimeout(stop, notes.value.length * 320 + 300))
 }
 watch(dir, stop)
+onInterrupt(stop)
 onBeforeUnmount(stop)
 
 const activeMidi = computed(() => (active.value === null ? null : pitchMidi(notes.value[active.value]!)))

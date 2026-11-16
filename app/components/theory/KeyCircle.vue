@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Formação das escalas maiores com sustenidos (subindo de 5ª em 5ª) ou com bemóis (de 4ª em 4ª).
 import { ChevronLeft, ChevronRight, Play, Square } from 'lucide-vue-next'
+import { FLAT, FLAT_KEYS, FLAT_ORDER, SHARP, SHARP_KEYS, SHARP_ORDER, majorScale, pitchLabel, pitchMidi, scaleOctave, scaleSpec } from '~/utils/scales'
 
 const props = defineProps<{ mode: 'sharp' | 'flat' }>()
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 
 const sharp = computed(() => props.mode === 'sharp')
 const keys = computed(() => (sharp.value ? SHARP_KEYS : FLAT_KEYS))
@@ -97,6 +98,7 @@ function go(i: number) {
   stop()
   idx.value = Math.max(0, Math.min(7, i))
 }
+onInterrupt(stop)
 onBeforeUnmount(stop)
 </script>
 

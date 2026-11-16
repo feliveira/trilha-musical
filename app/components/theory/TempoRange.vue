@@ -3,7 +3,7 @@
 import { Play } from 'lucide-vue-next'
 
 const props = defineProps<{ min: number; max: number }>()
-const { scheduleClick } = useAudio()
+const { scheduleClick, onInterrupt } = useAudio()
 const avg = computed(() => Math.round((props.min + props.max) / 2))
 const playingAt = ref<number | null>(null)
 const beat = ref(-1)
@@ -26,6 +26,12 @@ function listen(v: number) {
   )
 }
 
+onInterrupt(() => {
+  timers.forEach(clearTimeout)
+  timers = []
+  playingAt.value = null
+  beat.value = -1
+})
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 
 const marks = computed(() => [

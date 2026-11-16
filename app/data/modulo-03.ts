@@ -156,6 +156,7 @@ export const modulo03: ModuleDef = {
             'Imagine que, em cada ponto, a mão **bate numa mesa invisível**.',
             'Faça os movimentos sempre **dentro da janela de movimento**.',
             '1º movimento **embaixo**; 2º **para dentro**; 3º **para fora**; 4º **em cima**.',
+            'Do 4º tempo, a mão **desce direto** para o ponto 1, sem fazer curva.',
           ],
         },
         {

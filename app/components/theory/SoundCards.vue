@@ -4,7 +4,7 @@ import type { SoundDemo } from '#shared/types'
 
 defineProps<{ items: { title: string; text: string; play?: SoundDemo }[] }>()
 
-const { playDemo } = useAudio()
+const { playDemo, onInterrupt } = useAudio()
 const playing = ref<string | null>(null)
 let timer: ReturnType<typeof setTimeout> | null = null
 
@@ -14,6 +14,11 @@ function play(title: string, kind: SoundDemo) {
   const ms = playDemo(kind)
   timer = setTimeout(() => (playing.value = null), ms)
 }
+
+onInterrupt(() => {
+  if (timer) clearTimeout(timer)
+  playing.value = null
+})
 
 const COLORS = ['--fam-4', '--fam-5', '--fam-6', '--fam-7']
 </script>

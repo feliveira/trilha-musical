@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Play } from 'lucide-vue-next'
 
-const { playMidi } = useAudio()
+const { playMidi, onInterrupt } = useAudio()
 const active = ref<number | null>(null)
 const COLORS = ['--fam-1', '--fam-2', '--fam-3', '--fam-4', '--fam-5', '--fam-6', '--fam-7']
 let timers: ReturnType<typeof setTimeout>[] = []
@@ -18,6 +18,11 @@ function playAll() {
   for (let i = 0; i < 7; i++) timers.push(setTimeout(() => hit(i), i * 330))
 }
 
+onInterrupt(() => {
+  timers.forEach(clearTimeout)
+  timers = []
+  active.value = null
+})
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
