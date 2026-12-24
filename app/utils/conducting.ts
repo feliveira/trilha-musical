@@ -57,7 +57,71 @@ const P6 = [
   { x: 136, y: 222 },
 ]
 
+/** Salto em arco de a até b, com altura h */
+const hop = (a: Pt, b: Pt, h: number) => [a.x + (b.x - a.x) * 0.2, a.y - h, a.x + (b.x - a.x) * 0.8, b.y - h, b.x, b.y]
+
+// em 9: como o movimento em 3, com cada tempo dividido em 3 pulsos
+const P9 = [
+  { x: 140, y: 292 },
+  { x: 84, y: 270 },
+  { x: 28, y: 244 },
+  { x: 200, y: 232 },
+  { x: 246, y: 216 },
+  { x: 294, y: 200 },
+  { x: 244, y: 118 },
+  { x: 194, y: 96 },
+  { x: 142, y: 76 },
+]
+// em 12: como o movimento em 4, com cada tempo dividido em 3 pulsos
+const P12 = [
+  { x: 160, y: 296 },
+  { x: 198, y: 289 },
+  { x: 236, y: 280 },
+  { x: 106, y: 258 },
+  { x: 72, y: 246 },
+  { x: 36, y: 232 },
+  { x: 212, y: 208 },
+  { x: 254, y: 194 },
+  { x: 298, y: 180 },
+  { x: 84, y: 122 },
+  { x: 216, y: 104 },
+  { x: 152, y: 58 },
+]
+
 const PATTERNS: Record<ConductBeats, PatternDef> = {
+  9: {
+    points: P9,
+    segments: [
+      hop(P9[0]!, P9[1]!, 26),
+      hop(P9[1]!, P9[2]!, 26),
+      hop(P9[2]!, P9[3]!, 66),
+      hop(P9[3]!, P9[4]!, 26),
+      hop(P9[4]!, P9[5]!, 26),
+      [304, 150, 282, 104, 244, 118],
+      hop(P9[6]!, P9[7]!, 26),
+      hop(P9[7]!, P9[8]!, 26),
+      line(P9[8]!, P9[0]!),
+    ],
+    prep: { from: { x: 176, y: 156 }, to: { x: 176, y: 292 } },
+  },
+  12: {
+    points: P12,
+    segments: [
+      hop(P12[0]!, P12[1]!, 24),
+      hop(P12[1]!, P12[2]!, 24),
+      hop(P12[2]!, P12[3]!, 40),
+      hop(P12[3]!, P12[4]!, 24),
+      hop(P12[4]!, P12[5]!, 24),
+      hop(P12[5]!, P12[6]!, 56),
+      hop(P12[6]!, P12[7]!, 24),
+      hop(P12[7]!, P12[8]!, 24),
+      hop(P12[8]!, P12[9]!, 52),
+      hop(P12[9]!, P12[10]!, 34),
+      [214, 72, 186, 44, 152, 58],
+      line(P12[11]!, P12[0]!),
+    ],
+    prep: { from: { x: 288, y: 246 }, to: { x: 288, y: 300 } },
+  },
   4: {
     points: P4,
     segments: [
@@ -132,10 +196,17 @@ export function conductPattern(beats: ConductBeats, hand: Hand = 'right'): Condu
 /** Cor de cada ponto, como no método: 1 preto, 2 azul, 3 verde, 4 vermelho */
 export const BEAT_COLORS = ['var(--beat-1)', 'var(--beat-2)', 'var(--beat-3)', 'var(--beat-4)', 'var(--beat-5)', 'var(--beat-6)']
 
-/** Onde fica cada ponto, em palavras (para mão direita) */
+/** Em 9 e em 12 os 3 pulsos de cada tempo têm a mesma cor; nos outros, cada ponto tem a sua */
+export function beatColor(beats: ConductBeats, i: number) {
+  return BEAT_COLORS[beats > 6 ? Math.floor(i / 3) : i]!
+}
+
+/** Onde fica cada ponto, em palavras (para mão direita). Em 9 e em 12, o lugar de cada grupo de 3 */
 export const BEAT_PLACE: Record<ConductBeats, string[]> = {
   4: ['embaixo', 'para dentro (esquerda)', 'para fora (direita)', 'em cima'],
   3: ['embaixo', 'para fora (direita)', 'em cima'],
   2: ['embaixo', 'em cima'],
   6: ['embaixo', 'subindo', 'subindo', 'em cima', 'descendo', 'descendo'],
+  9: ['de baixo para dentro', 'para fora', 'voltando por cima'],
+  12: ['embaixo', 'para dentro', 'para fora', 'em cima'],
 }

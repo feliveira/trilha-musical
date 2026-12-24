@@ -42,8 +42,8 @@ const EXAMPLES: Record<string, RhythmSpec['items']> = {
     { t: 'bar', style: 'final' },
   ],
   '6/8': [
-    { t: 'note', v: 8, pos: 2 }, { t: 'note', v: 8, pos: 3 }, { t: 'note', v: 8, pos: 4 },
-    { t: 'note', v: 8, pos: 5 }, { t: 'note', v: 8, pos: 4 }, { t: 'note', v: 8, pos: 3 },
+    { t: 'note', v: 8, pos: 2, beam: 3 }, { t: 'note', v: 8, pos: 3 }, { t: 'note', v: 8, pos: 4 },
+    { t: 'note', v: 8, pos: 5, beam: 3 }, { t: 'note', v: 8, pos: 4 }, { t: 'note', v: 8, pos: 3 },
     { t: 'bar', style: 'single' },
     { t: 'note', v: 4, pos: 2, dot: 1 }, { t: 'note', v: 4, pos: 4, dot: 1 },
     { t: 'bar', style: 'single' },
@@ -59,6 +59,20 @@ const EXAMPLES: Record<string, RhythmSpec['items']> = {
     { t: 'note', v: 2, pos: 2, dot: 1 }, { t: 'note', v: 2, pos: 4, dot: 1 },
     { t: 'bar', style: 'single' },
     { t: 'note', v: 1, pos: 2, dot: 1 },
+    { t: 'bar', style: 'final' },
+  ],
+  '9/8': [
+    { t: 'note', v: 8, pos: 2, beam: 3 }, { t: 'note', v: 8, pos: 3 }, { t: 'note', v: 8, pos: 4 },
+    { t: 'note', v: 4, pos: 5, dot: 1 }, { t: 'note', v: 4, pos: 4, dot: 1 },
+    { t: 'bar', style: 'single' },
+    { t: 'note', v: 2, pos: 3, dot: 1 }, { t: 'note', v: 4, pos: 2, dot: 1 },
+    { t: 'bar', style: 'final' },
+  ],
+  '12/8': [
+    { t: 'note', v: 8, pos: 2, beam: 3 }, { t: 'note', v: 8, pos: 3 }, { t: 'note', v: 8, pos: 4 },
+    { t: 'note', v: 4, pos: 5, dot: 1 }, { t: 'note', v: 4, pos: 4, dot: 1 }, { t: 'note', v: 4, pos: 3, dot: 1 },
+    { t: 'bar', style: 'single' },
+    { t: 'note', v: 2, pos: 4, dot: 1 }, { t: 'note', v: 2, pos: 2, dot: 1 },
     { t: 'bar', style: 'final' },
   ],
   '2/2': [
@@ -80,9 +94,9 @@ const spec = computed<RhythmSpec>(() => ({
 }))
 
 const info = computed(() => figureInfo(bottom.value))
-/** Nas fórmulas em 6 o método fala em "pulsos" */
-const unit = computed(() => (top.value === 6 ? 'pulsos' : 'tempos'))
-const unitOne = computed(() => (top.value === 6 ? 'pulso' : 'tempo'))
+/** Nas fórmulas em 6, 9 e 12 o método fala em "pulsos" */
+const unit = computed(() => (top.value >= 6 ? 'pulsos' : 'tempos'))
+const unitOne = computed(() => (top.value >= 6 ? 'pulso' : 'tempo'))
 const bpmFor = computed(() => (bottom.value === 2 ? 60 : bottom.value === 8 ? 132 : top.value === 6 ? 100 : 76))
 </script>
 
@@ -124,7 +138,9 @@ const bpmFor = computed(() => (bottom.value === 2 ? 60 : bottom.value === 8 ? 13
         </div>
       </div>
 
-      <MusicRhythmStaff :spec="spec" playable metronome :bpm="bpmFor" :max-width="520" />
+      <div class="tscroll">
+        <MusicRhythmStaff :spec="spec" playable metronome :bpm="bpmFor" :max-width="620" :style="{ minWidth: top >= 9 ? '480px' : undefined }" />
+      </div>
     </div>
   </div>
 </template>

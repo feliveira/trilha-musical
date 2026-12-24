@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Notas na clave de sol com sustenidos e bemóis: escalas, semitons e uníssonos.
 import type { NoteStaffSpec, StaffNote } from '#shared/types'
+import { ACC_GLYPH } from '~/utils/keysig'
 
 const props = withDefaults(
   defineProps<{
@@ -25,7 +26,7 @@ const SPACING = computed(() => (hasAcc.value ? 48 : 34))
 const xOf = (i: number) => START + (hasAcc.value ? 22 : 4) + i * SPACING.value + SPACING.value / 2
 const width = computed(() => xOf(props.spec.events.length - 1) + SPACING.value / 2 + 6)
 
-const GLYPH = { sharp: '♯', flat: '♭' } as const
+const GLYPH = ACC_GLYPH
 
 const allPos = computed(() => props.spec.events.flatMap((e) => e.notes.map((n) => n.pos)))
 const hasLabels = computed(() => props.spec.events.some((e) => e.label))
@@ -64,7 +65,7 @@ function accPos(n: StaffNote, x: number, k = 0, notes: StaffNote[] = []) {
   // acidentes de notas da mesma coluna vão se afastando para a esquerda
   const before = notes.slice(0, k).filter((o) => o.acc).length
   // o bemol tem a "barriga" embaixo: o centro visual fica um pouco acima do centro da tinta
-  return centerAt(g, x - 17 - before * 13, yOf(n.pos) - (n.acc === 'flat' ? 4 : 0), 36)
+  return centerAt(g, x - 17 - before * 13, yOf(n.pos) - (n.acc === 'flat' || n.acc === 'dflat' ? 4 : 0), 36)
 }
 
 function stemsOf(e: { stems?: string }, n: StaffNote) {

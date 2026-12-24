@@ -76,6 +76,15 @@ const FAMILY_COLORS = ['--fam-7', '--fam-6', '--fam-5', '--fam-4']
   <TheoryScaleDegrees v-else-if="block.kind === 'degrees'" />
   <TheoryMajorPattern v-else-if="block.kind === 'majorPattern'" />
   <TheoryKeyCircle v-else-if="block.kind === 'keyCircle'" :mode="block.mode" />
+  <TheoryCompareTabs v-else-if="block.kind === 'compare'" :tabs="block.tabs" :curve-label="block.curveLabel" />
+  <TheoryKeySigExplorer v-else-if="block.kind === 'keySig'" :start="block.start" />
+  <TheoryFiveAccidentals v-else-if="block.kind === 'fiveAccidentals'" />
+  <TheoryDynamicsScale v-else-if="block.kind === 'dynamics'" />
+  <TheoryAccentExplorer v-else-if="block.kind === 'accents'" :mode="block.mode" />
+  <TheoryInitialRhythm v-else-if="block.kind === 'initialRhythm'" />
+  <TheoryDottedSubdivision v-else-if="block.kind === 'dottedSubdivision'" />
+  <TheoryPhraseMap v-else-if="block.kind === 'phrases'" />
+  <TheoryInterpretCards v-else-if="block.kind === 'interpret'" />
 
   <div v-else-if="block.kind === 'doDont'" class="dodont">
     <div class="dd do">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Armadura de clave: os sustenidos ou bemóis da tonalidade, logo depois da clave.
 import type { Clef } from '#shared/types'
+import { keySigPositions } from '~/utils/keysig'
 
 const props = withDefaults(
   defineProps<{
@@ -12,8 +13,10 @@ const props = withDefaults(
     /** Mostra o próximo acidente em destaque (depois da resposta) */
     reveal?: boolean
     maxWidth?: number
+    /** Destaca um acidente (índice) — ex.: o último sustenido ou o penúltimo bemol */
+    mark?: number | null
   }>(),
-  { clef: 'treble', ask: false, reveal: false, maxWidth: 240 },
+  { clef: 'treble', ask: false, reveal: false, maxWidth: 240, mark: null },
 )
 
 const { centerAt } = useGlyphMetrics()
@@ -23,11 +26,7 @@ const yOf = (p: number) => -p * HALF
 const CLEF_OFFSET = { treble: 12, alto: 24, bass: 31.5 } as const
 const GLYPH = { sharp: '♯', flat: '♭' } as const
 
-/** Posições na clave de sol (0 = 1ª linha); fá fica 2 abaixo e dó 1 abaixo */
-const TREBLE = { sharp: [8, 5, 9, 6, 3, 7, 4], flat: [4, 7, 3, 6, 2, 5, 1] }
-const SHIFT: Record<Clef, number> = { treble: 0, alto: -1, bass: -2 }
-
-const positions = computed(() => TREBLE[props.type].map((p) => p + SHIFT[props.clef]))
+const positions = computed(() => keySigPositions(props.type, props.clef))
 const X0 = 58
 const STEP = 13
 const xAt = (i: number) => X0 + i * STEP
@@ -58,7 +57,7 @@ function glyphAt(i: number) {
       :x="glyphAt(i - 1).x"
       :y="glyphAt(i - 1).y"
       class="acc music"
-      :class="{ fresh: reveal && i === shown }"
+      :class="{ fresh: reveal && i === shown, marked: mark === i - 1 }"
     >{{ GLYPH[type] }}</text>
 
     <g v-if="ask && !reveal && count < 7" class="ask">
@@ -98,6 +97,10 @@ function glyphAt(i: number) {
   animation: pop-in 0.35s ease;
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.acc.marked {
+  fill: var(--flame-dark);
 }
 
 .ask rect {

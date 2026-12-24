@@ -23,7 +23,10 @@ export interface FigureRef {
   value: FigureValue
 }
 
-export type BarStyle = 'single' | 'double' | 'final'
+export type BarStyle = 'single' | 'double' | 'final' | 'repeatStart' | 'repeatEnd'
+
+export type Accidental = 'sharp' | 'flat' | 'natural' | 'dsharp' | 'dflat'
+export type Dynamic = 'ppp' | 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' | 'fff'
 
 export type RhythmItem =
   | {
@@ -40,10 +43,26 @@ export type RhythmItem =
       triplet?: boolean
       /** Fermata sobre a nota */
       fermata?: boolean
+      /** Acidente ocorrente: vale até o fim do compasso, para notas iguais na mesma altura */
+      acc?: Accidental
+      /** Destaque em cor */
+      hl?: boolean
+      /** Liga por traço esta nota e as próximas (total de N notas) */
+      beam?: number
+      /** Sinal de dinâmica abaixo da nota */
+      dyn?: Dynamic
+      /** Sinal de crescendo/decrescendo, desta nota até N notas adiante */
+      hair?: { type: 'cresc' | 'dim'; span: number }
+      /** Indicação escrita acima da nota (ex.: "poco rall.") */
+      text?: string
     }
   | { t: 'rest'; v: FigureValue; dot?: 1 | 2; triplet?: boolean; fermata?: boolean }
   | { t: 'bar'; style: BarStyle }
   | { t: 'label'; text: string }
+  /** Mudança de fórmula de compasso (compassos alternados) */
+  | { t: 'sig'; top: number; bottom: number }
+  /** Casa de ritornello: vai daqui até a próxima barra */
+  | { t: 'volta'; n: number }
 
 export interface RhythmSpec {
   items: RhythmItem[]
@@ -57,9 +76,13 @@ export interface RhythmSpec {
   timeSymbol?: 'common' | 'cut'
   /** Texto abaixo de cada figura (nota ou pausa), na ordem — ex.: "TA" ou o nome da nota */
   lyrics?: string[]
+  /** Armadura de clave: positivo = sustenidos, negativo = bemóis (exige clef) */
+  keySig?: number
+  /** Tempos do compasso inicial incompleto (anacruse) */
+  pickup?: number
+  /** Desacelera aos poucos a partir desta figura (índice entre notas e pausas) */
+  rallFrom?: number
 }
-
-export type Accidental = 'sharp' | 'flat'
 
 export interface StaffNote {
   /** Posição na clave de sol (0 = 1ª linha) */
@@ -90,7 +113,7 @@ export interface NoteStaffSpec {
 }
 
 export type Hand = 'right' | 'left'
-export type ConductBeats = 2 | 3 | 4 | 6
+export type ConductBeats = 2 | 3 | 4 | 6 | 9 | 12
 
 /** Ilustrações usadas em questões e opções */
 export type Visual =
@@ -110,6 +133,26 @@ export type Visual =
   | { type: 'notes'; spec: NoteStaffSpec }
   /** Teclado de piano com teclas marcadas (midi → rótulo) */
   | { type: 'keys'; from: number; to: number; marks: Record<number, string> }
+  /** Armadura de clave: positivo = sustenidos, negativo = bemóis */
+  | { type: 'keySig'; count: number; clef?: Clef }
+  /** Sinal de dinâmica escrito (ex.: "mf") */
+  | { type: 'dyn'; text: Dynamic }
+
+/** Uma aba do bloco de comparação */
+export interface CompareTab {
+  label: string
+  spec: RhythmSpec
+  caption: string
+  /** true = certo, false = errado; sem valor = só comparação */
+  good?: boolean
+  bpm?: number
+  metronome?: boolean
+  voice?: 'piano' | 'organ'
+  /** Ordem em que os compassos são tocados (ritornello) */
+  order?: string[]
+  /** Curva de 0 a 1 (intensidade ou velocidade) desenhada abaixo da pauta */
+  curve?: number[]
+}
 
 export type SoundDemo =
   | 'melody'
@@ -166,6 +209,15 @@ export type TheoryBlock =
   | { kind: 'degrees' }
   | { kind: 'majorPattern' }
   | { kind: 'keyCircle'; mode: 'sharp' | 'flat' }
+  | { kind: 'compare'; tabs: CompareTab[]; curveLabel?: string }
+  | { kind: 'keySig'; start?: 'sharp' | 'flat' }
+  | { kind: 'fiveAccidentals' }
+  | { kind: 'dynamics' }
+  | { kind: 'accents'; mode: 'meters' | 'simple' | 'compound' }
+  | { kind: 'initialRhythm' }
+  | { kind: 'dottedSubdivision' }
+  | { kind: 'phrases' }
+  | { kind: 'interpret' }
 
 export interface TheorySection {
   id: string // ex.: "1.1"

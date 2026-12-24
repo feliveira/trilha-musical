@@ -34,10 +34,11 @@ A coleção `users` e seus índices são criados automaticamente no primeiro ace
 
 O conteúdo fica em `app/data/`:
 
-- `modulo-01.ts` … `modulo-06.ts` — teoria (seções e blocos) e banco de questões de cada módulo.
+- `modulo-01.ts` … `modulo-16.ts` — teoria (seções e blocos) e banco de questões de cada módulo.
+- `builder.ts` — atalhos para escrever conteúdo: `bank(n)` cria as questões já numeradas (`c` = múltipla escolha, com a **primeira** opção correta; `f` = completar a frase), e `n`, `r` e `bar` montam notas, pausas e barras.
 - `modules.ts` — lista dos 16 módulos, nota mínima para liberar o próximo (`PASS_SCORE`) e questões por sessão.
 
-Para um novo módulo, crie `modulo-07.ts` seguindo o mesmo formato e adicione-o ao array `ready` em `modules.ts`. Os módulos sem conteúdo aparecem na trilha como "Em breve".
+Os 16 módulos seguem a ordem e o escopo das fases do MSA (Método Simplificado de Aprendizagem Musical), com textos, exemplos musicais e exercícios próprios. As fases 1 a 6 partiram do material do livro; as fases 7 a 16, dos resumos públicos por fase em msaccb.com.br.
 
 **Tipos de bloco de teoria:** `p`, `def`, `tip`, `warn`, `wave`, `instruments`, `cards` (com som opcional), `staircase`, `octaves`, `staffAnatomy`, `staff` (pauta com notas) `clefs`, `h` (subtítulo), `figuresTable`, `chocolate`, `noteAnatomy`, `beams`, `rhythm` (trecho com figuras, fórmula e barras, tocável), `barlines`, `timeSig` e `pulse`.
 

@@ -55,6 +55,16 @@ const TIME_GLYPH = { common: '\u{1D134}', cut: '\u{1D135}' } as const
     :names="false"
   />
 
+  <MusicKeySignature
+    v-else-if="visual.type === 'keySig'"
+    :clef="visual.clef ?? 'treble'"
+    :type="visual.count < 0 ? 'flat' : 'sharp'"
+    :count="Math.abs(visual.count)"
+    :max-width="size * 4"
+  />
+
+  <span v-else-if="visual.type === 'dyn'" class="dyn" :style="{ fontSize: `${size * 0.95}px` }">{{ visual.text }}</span>
+
   <MusicEndecagramSvg v-else-if="visual.type === 'endecagram'" mode="endecagram" :focus="visual.clef ?? null" :max-width="400" />
 
   <MusicBeamedNotes v-else-if="visual.type === 'beams'" :values="visual.values" :size="size" />
@@ -88,6 +98,15 @@ const TIME_GLYPH = { common: '\u{1D134}', cut: '\u{1D135}' } as const
   font-weight: 900;
   color: var(--faint);
   margin: 0 2px;
+}
+
+.dyn {
+  display: block;
+  text-align: center;
+  line-height: 1.2;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-style: italic;
 }
 
 .qkeys {

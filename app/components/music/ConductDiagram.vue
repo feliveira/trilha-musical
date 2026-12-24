@@ -26,12 +26,21 @@ const prepMove = computed(() => {
 })
 
 /** Cor de cada trecho = cor do ponto onde ele começa */
-const color = (i: number) => BEAT_COLORS[i]!
+const color = (i: number) => beatColor(props.beats, i)
+const markerOf = (i: number) => (props.beats > 6 ? Math.floor(i / 3) : i)
+const small = computed(() => props.beats > 6)
 
 // número de cada ponto, empurrado para fora do desenho
 const CENTER = { x: 165, y: 185 }
 function labelPos(i: number) {
   const p = pat.value.points[i]!
+  // em 9 e em 12 há muitos pontos: o número fica logo abaixo (no último, ao lado)
+  if (small.value) {
+    if (i === props.beats - 1) return { x: p.x + (props.hand === 'left' ? 22 : -22), y: p.y + 6 }
+    // o 11 fica ao lado, fora da curva que vai do 9 ao 10
+    if (props.beats === 12 && i === 10) return { x: p.x + (props.hand === 'left' ? -20 : 20), y: p.y + 4 }
+    return { x: p.x, y: p.y + 25 }
+  }
   let dx = p.x - CENTER.x
   let dy = p.y - CENTER.y
   const len = Math.hypot(dx, dy) || 1
@@ -105,16 +114,16 @@ function dim(i: number) {
       ref="segRefs"
       :d="d"
       class="seg"
-      :class="{ dim: dim(i), on: cursor?.seg === i }"
+      :class="{ dim: dim(i), on: cursor?.seg === i, thin: small }"
       :style="{ stroke: color(i) }"
-      :marker-end="`url(#${uid}-ah${i})`"
+      :marker-end="`url(#${uid}-ah${markerOf(i)})`"
     />
 
     <!-- pontos -->
     <g v-for="(p, i) in pat.points" :key="`p${i}`" class="pt" :class="{ dim: dim(i), hl: highlight === i + 1 }">
       <circle v-if="highlight === i + 1" :cx="p.x" :cy="p.y" r="18" class="ring" :style="{ stroke: color(i) }" />
-      <circle :cx="p.x" :cy="p.y" r="10" :style="{ fill: color(i) }" />
-      <text v-if="!hideNumbers" :x="labelPos(i).x" :y="labelPos(i).y" class="num" :style="{ fill: color(i) }">{{ i + 1 }}</text>
+      <circle :cx="p.x" :cy="p.y" :r="small ? 8 : 10" :style="{ fill: color(i) }" />
+      <text v-if="!hideNumbers" :x="labelPos(i).x" :y="labelPos(i).y" class="num" :class="{ small }" :style="{ fill: color(i) }">{{ i + 1 }}</text>
     </g>
 
     <!-- mão -->
@@ -168,6 +177,18 @@ function dim(i: number) {
   font-size: 24px;
   font-weight: 900;
   text-anchor: middle;
+}
+
+.num.small {
+  font-size: 17px;
+}
+
+.seg.thin {
+  stroke-width: 3;
+}
+
+.seg.thin.on {
+  stroke-width: 5;
 }
 
 .prep-label {

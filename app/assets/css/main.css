@@ -158,6 +158,8 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  border: 0;
+  background: none;
 }
 
 button:disabled {
@@ -446,4 +448,58 @@ strong {
 .sheet-leave-to {
   transform: translateY(40px);
   opacity: 0;
+}
+
+/* ---------- blocos de teoria: cartão e seletor segmentado ---------- */
+.tcard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.tseg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.tseg button {
+  min-height: 42px;
+  padding: 5px 4px;
+  border-radius: var(--r-xs);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.tseg button.on {
+  background: var(--surface);
+  color: var(--primary-dark);
+  box-shadow: 0 2px 0 var(--border-strong);
+}
+
+.tcaption {
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* pautas largas rolam de lado no celular, em vez de encolher */
+.tscroll {
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.tgo {
+  min-height: 46px;
+  font-size: 14px;
 }

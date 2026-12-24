@@ -340,9 +340,11 @@ export function useAudio() {
   }
 
   /** Clique de metrônomo; o 1º tempo do compasso é mais forte */
-  function scheduleClick(start: number, accent = false) {
+  function scheduleClick(start: number, accent: boolean | 'mid' = false) {
     claim(owner)
-    tone(accent ? 1760 : 1320, { start, dur: 0.06, type: 'square', vol: accent ? 0.07 : 0.04, attack: 0.002, filter: 4000 })
+    const freq = accent === true ? 1760 : accent === 'mid' ? 1560 : 1320
+    const vol = accent === true ? 0.08 : accent === 'mid' ? 0.055 : 0.035
+    tone(freq, { start, dur: 0.06, type: 'square', vol, attack: 0.002, filter: 4000 })
   }
 
   function playSequence(midis: number[], step = 0.32, dur = 0.5) {

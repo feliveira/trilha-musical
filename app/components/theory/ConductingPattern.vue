@@ -7,13 +7,16 @@ const props = defineProps<{ beats: ConductBeats }>()
 const { scheduleClick, onInterrupt } = useAudio()
 
 const hand = ref<Hand>('right')
-const bpm = ref(props.beats === 6 ? 100 : 60)
-const MEASURES = props.beats === 6 ? 2 : 4
+/** Compassos compostos: 3 pulsos em cada tempo */
+const compound = props.beats === 6 || props.beats === 9 || props.beats === 12
+const bpm = ref(compound ? 100 : 60)
+const MEASURES = compound ? 2 : 4
 
-/** Compassos em 6 também podem ser conduzidos em 2, agrupando 3 pulsos em cada tempo */
-const sixMode = ref<'six' | 'two'>('six')
-const grouped = computed(() => props.beats === 6 && sixMode.value === 'two')
-const moves = computed<ConductBeats>(() => (grouped.value ? 2 : props.beats))
+/** Em 6, 9 e 12 também se pode conduzir em 2, 3 e 4, agrupando 3 pulsos em cada tempo */
+const mode = ref<'pulses' | 'grouped'>('pulses')
+const tempos = props.beats / 3
+const grouped = computed(() => compound && mode.value === 'grouped')
+const moves = computed<ConductBeats>(() => (grouped.value ? (tempos as ConductBeats) : props.beats))
 const pulsesPerMove = computed(() => (grouped.value ? 3 : 1))
 const pulsesPerBar = computed(() => moves.value * pulsesPerMove.value)
 
@@ -64,39 +67,48 @@ function play() {
   const bar = pulsesPerBar.value
   // a batida de cada movimento acontece quando a mão chega ao ponto; os pulsos do meio só soam
   const count = moves.value * MEASURES * per
-  for (let k = 0; k <= count; k++) scheduleClick(LEAD + B * per + B * k, k % bar === 0)
+  for (let k = 0; k <= count; k++) scheduleClick(LEAD + B * per + B * k, k % bar === 0 ? true : compound && k % 3 === 0 ? 'mid' : false)
   playing.value = true
   t0 = performance.now()
   raf = requestAnimationFrame(frame)
 }
 
 function setBpm(v: number) {
-  bpm.value = Math.min(props.beats === 6 ? 160 : 120, Math.max(40, v))
+  bpm.value = Math.min(compound ? 160 : 120, Math.max(40, v))
   if (playing.value) stop()
 }
 
-watch([hand, sixMode], () => playing.value && stop())
+watch([hand, mode], () => playing.value && stop())
 onInterrupt(stop)
 onBeforeUnmount(stop)
 
+const flip = (place: string) =>
+  hand.value === 'right'
+    ? place
+    : place.includes('(esquerda)')
+      ? place.replace('(esquerda)', '(direita)')
+      : place.replace('(direita)', '(esquerda)')
+
 const chips = computed(() => {
-  const n = props.beats
-  return Array.from({ length: n }, (_, i) => {
-    let place = BEAT_PLACE[n][i]!
-    if (hand.value === 'left') {
-      place = place.includes('(esquerda)') ? place.replace('(esquerda)', '(direita)') : place.replace('(direita)', '(esquerda)')
-    }
-    if (grouped.value) {
-      const move = Math.floor(i / 3)
-      return { n: i + 1, place: i % 3 === 0 ? (move === 0 ? 'tempo 1 · embaixo' : 'tempo 2 · em cima') : 'pulso', color: BEAT_COLORS[move]! }
-    }
-    return { n: i + 1, place, color: BEAT_COLORS[i]! }
-  })
+  // em 9 e em 12: um cartão por tempo, com os 3 pulsos dele
+  if (props.beats > 6 || grouped.value) {
+    const places = props.beats > 6 && !grouped.value ? BEAT_PLACE[props.beats] : BEAT_PLACE[tempos as ConductBeats]
+    return Array.from({ length: tempos }, (_, g) => ({
+      ns: [g * 3 + 1, g * 3 + 2, g * 3 + 3],
+      place: `tempo ${g + 1} · ${flip(places[g]!)}`,
+      color: BEAT_COLORS[g]!,
+    }))
+  }
+  return Array.from({ length: props.beats }, (_, i) => ({
+    ns: [i + 1],
+    place: flip(BEAT_PLACE[props.beats][i]!),
+    color: BEAT_COLORS[i]!,
+  }))
 })
 
 const nowColor = computed(() => {
   if (!beat.value) return ''
-  return grouped.value ? BEAT_COLORS[Math.floor((beat.value - 1) / 3)] : BEAT_COLORS[beat.value - 1]
+  return grouped.value ? BEAT_COLORS[Math.floor((beat.value - 1) / 3)] : beatColor(props.beats, beat.value - 1)
 })
 </script>
 
@@ -111,12 +123,12 @@ const nowColor = computed(() => {
       </button>
     </div>
 
-    <div v-if="beats === 6" class="seg-ctrl" role="radiogroup" aria-label="Conduzir em 6 ou em 2">
-      <button :class="{ on: sixMode === 'six' }" role="radio" :aria-checked="sixMode === 'six'" @click="sixMode = 'six'">
-        Em 6 (um movimento por pulso)
+    <div v-if="compound" class="seg-ctrl" role="radiogroup" aria-label="Forma de conduzir">
+      <button :class="{ on: mode === 'pulses' }" role="radio" :aria-checked="mode === 'pulses'" @click="mode = 'pulses'">
+        Em {{ beats }} (um movimento por pulso)
       </button>
-      <button :class="{ on: sixMode === 'two' }" role="radio" :aria-checked="sixMode === 'two'" @click="sixMode = 'two'">
-        Em 2 (3 pulsos por tempo)
+      <button :class="{ on: mode === 'grouped' }" role="radio" :aria-checked="mode === 'grouped'" @click="mode = 'grouped'">
+        Em {{ tempos }} (3 pulsos por tempo)
       </button>
     </div>
 
@@ -131,12 +143,12 @@ const nowColor = computed(() => {
     <div class="beats">
       <span
         v-for="c in chips"
-        :key="c.n"
+        :key="c.ns[0]"
         class="chip"
-        :class="{ on: beat === c.n }"
+        :class="{ on: beat !== null && c.ns.includes(beat) }"
         :style="{ '--c': c.color }"
       >
-        <b>{{ c.n }}</b> {{ c.place }}
+        <b v-for="n in c.ns" :key="n" :class="{ off: beat !== null && c.ns.length > 1 && beat !== n }">{{ n }}</b> {{ c.place }}
       </span>
     </div>
 
@@ -249,6 +261,10 @@ const nowColor = computed(() => {
   color: var(--c);
   font-size: 16px;
   font-weight: 900;
+}
+
+.chip b.off {
+  opacity: 0.35;
 }
 
 .chip.on {
